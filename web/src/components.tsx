@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, money, type State, type User } from "./api";
+import { LegalLinks } from "./LegalLinks";
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="JOSEPH AI home">
@@ -212,8 +213,9 @@ export function Landing({
       </main>
       <footer className="site-footer">
         <Brand />
-        <p>Personal money planning. Built for Nigeria.</p>
-        <span>NGN · Nigeria</span>
+        <p>Personal money planning. Built for everyday life.</p>
+        <span>Current beta · NGN · West Africa Time</span>
+        <LegalLinks />
       </footer>
     </div>
   );
@@ -351,6 +353,19 @@ export function Auth({
               </Note>
             )}
             <ErrorMessage message={error} />
+            {mode === "register" && (
+              <p className="legal-notice">
+                Before creating an account, read our{" "}
+                <a href="/terms" target="_blank" rel="noopener noreferrer">
+                  service terms
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer">
+                  privacy notice
+                </a>
+                .
+              </p>
+            )}
             <button className="button full" disabled={busy}>
               {busy
                 ? "One moment…"
@@ -374,6 +389,7 @@ export function Auth({
               {mode === "register" ? "Sign in" : "Create an account"}
             </button>
           </p>
+          <LegalLinks />
         </div>
       </section>
     </main>

@@ -6,6 +6,8 @@ import { PasswordRecovery } from "./PasswordRecovery";
 import { useNotice } from "./useNotice";
 import { CommitmentDate } from "./CommitmentDate";
 import { WeeklyProgress } from "./Progress";
+import { LegalPage, LEGAL_PATHS, type LegalPath } from "./Legal";
+import { LegalLinks } from "./LegalLinks";
 import { api, kobo, money, type Dashboard, type State, type User } from "./api";
 import {
   Amount,
@@ -1105,6 +1107,7 @@ function Workspace({
         <footer className="app-footer">
           Your plan is an estimate from your entries. JOSEPH never moves or
           locks your money.
+          <LegalLinks />
         </footer>
       </main>
     </div>
@@ -1123,6 +1126,10 @@ export default function App() {
     "landing" | "login" | "register" | "forgot" | "reset"
   >(resetLink !== null ? "reset" : "landing");
   useEffect(() => {
+    if (LEGAL_PATHS.includes(window.location.pathname as LegalPath)) {
+      setLoading(false);
+      return;
+    }
     if (resetLink !== null) {
       window.history.replaceState(
         null,
@@ -1137,6 +1144,8 @@ export default function App() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [resetLink]);
+  if (LEGAL_PATHS.includes(window.location.pathname as LegalPath))
+    return <LegalPage path={window.location.pathname as LegalPath} />;
   if (loading)
     return (
       <main className="loading">

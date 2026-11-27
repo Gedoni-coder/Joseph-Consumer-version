@@ -208,23 +208,63 @@ export function WeeklyProgress({
           <CategoryBreakdown period={data} />
           <details className="xp-explainer">
             <summary>How Track XP works</summary>
-            <p>
-              Your first eligible purchase each day earns 6 XP. Each additional
-              eligible purchase earns 0.5 XP. Every seven consecutive check-in
-              days earns 24 XP. Reviewing the previous completed week earns 12
-              XP for that week.
-            </p>
-            <p>
-              Backdated entries and the same amount logged again within 60
-              seconds do not earn XP. Purchases still count toward your
-              spending. Removing a purchase also corrects its XP and any
-              affected streak or review award.
-            </p>
-            <p className="note">
-              XP recognises recording habits, not how much you spend. No
-              purchase? There is no need to buy something to keep a streak.
-              Weeks run Monday to Sunday in West Africa Time.
-            </p>
+            <div className="xp-guide">
+              <p className="xp-guide-intro">
+                Build the habit. Keep a clearer record.
+              </p>
+              <dl className="xp-rules">
+                <div>
+                  <dt>
+                    Daily check-in
+                    <small>Your first eligible purchase today</small>
+                  </dt>
+                  <dd>
+                    6 <span>XP</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    Extra detail<small>Each additional eligible purchase</small>
+                  </dt>
+                  <dd>
+                    0.5 <span>XP</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    Seven-day streak
+                    <small>Seven consecutive check-in days</small>
+                  </dt>
+                  <dd>
+                    24 <span>XP</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    Weekly review<small>Review the last completed week</small>
+                  </dt>
+                  <dd>
+                    12 <span>XP</span>
+                  </dd>
+                </div>
+              </dl>
+              <div className="xp-guidance">
+                <p>
+                  <strong>What counts.</strong> Record a categorized purchase on
+                  the day you make it. Backdated entries and repeated amounts
+                  within 60 seconds count as spending, but earn no XP.
+                </p>
+                <p>
+                  <strong>Corrections stay fair.</strong> Removing a purchase
+                  corrects its XP and any affected streak or review reward.
+                </p>
+                <p>
+                  <strong>No spending required.</strong> Never buy something
+                  just to keep a streak. Weeks run Monday–Sunday, West Africa
+                  Time.
+                </p>
+              </div>
+            </div>
           </details>
           {data.previous.count > 0 && (
             <div className="weekly-review">

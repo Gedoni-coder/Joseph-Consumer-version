@@ -1,9 +1,17 @@
 :root {
-  font-family: "Manrope Variable", sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
   color: #15152d;
   background: #ffffff;
   font-synthesis: none;
-  font-weight: 450;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.5;
   --ink: #03031d;
   --muted: #606079;
   --line: #e2e4ef;
@@ -59,8 +67,8 @@ p {
 h1,
 h2,
 h3 {
-  font-weight: 570;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 h1 {
   line-height: 1.12;
@@ -73,7 +81,7 @@ h3 {
   font-size: 21px;
 }
 p {
-  line-height: 1.75;
+  line-height: 1.6;
   color: var(--muted);
 }
 em {
@@ -731,9 +739,8 @@ select:hover {
   overflow: visible;
 }
 .projection text {
-  font:
-    10px "Manrope Variable",
-    sans-serif;
+  font-family: inherit;
+  font-size: 11px;
   fill: #797987;
 }
 .chart-legend {
@@ -756,7 +763,7 @@ details {
   border-top: 1px solid var(--line);
   padding-top: 16px;
   margin-top: 25px;
-  font-size: 11px;
+  font-size: 15px;
 }
 summary {
   cursor: pointer;

@@ -1,12 +1,11 @@
 import dotenv from 'dotenv';
-import { PrismaClient, type Prisma } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { getDatabaseLogLevels } from './logging';
+export { getDatabaseLogLevels } from './logging';
 
 dotenv.config();
-
-export const getDatabaseLogLevels = (): Prisma.LogLevel[] =>
-    process.env.DB_LOG_QUERIES === 'true' ? ['query', 'error', 'warn'] : ['error'];
 
 const shouldSkipDatabase = () => process.env.SKIP_DB === 'true';
 

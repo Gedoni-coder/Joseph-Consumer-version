@@ -1,0 +1,371 @@
+/* Shared reading scale and surface treatments for the consumer interface. */
+:root {
+  --muted: #535e73;
+  --line: #dfe5ee;
+  --surface-soft: #f5f7fb;
+}
+body {
+  text-rendering: optimizeLegibility;
+}
+.workspace main {
+  max-width: 1380px;
+  margin-inline: auto;
+}
+.workspace .app-header {
+  background: rgb(255 255 255 / 96%);
+  backdrop-filter: blur(16px);
+}
+.panel {
+  border-radius: 18px;
+  box-shadow: 0 3px 16px rgb(16 31 62 / 3%);
+}
+.button {
+  border-radius: 10px;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.button:hover:not(:disabled) {
+  box-shadow: 0 4px 14px rgb(16 31 62 / 12%);
+}
+.text-button {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.panel :is(input, select),
+.auth-form :is(input, select),
+.setup-card :is(input, select) {
+  font-size: 16px;
+  min-height: 46px;
+  border-radius: 10px;
+}
+.panel label,
+.auth-form label {
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.panel > p,
+.page-heading p:not(.eyebrow),
+.explanation p,
+.auth-form > p {
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+.note,
+.panel .note,
+.burn-context .note,
+.auth-form .note {
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 72ch;
+}
+.panel :is(h2, h3) {
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.panel h2 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.panel h3 {
+  font-size: 18px;
+  line-height: 1.35;
+}
+.page-heading h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.eyebrow,
+.page-heading .eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.5;
+}
+.hero h1 {
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.hero-description,
+.steps p,
+.promise p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.hero-footnote,
+.ledger-caption,
+.ledger-heading,
+.site-footer,
+.app-footer {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ledger-row p {
+  font-size: 14px;
+}
+.success {
+  color: #183858;
+  background: #edf4fb;
+  border-color: #d0dfee;
+}
+.section-heading {
+  gap: 16px;
+  align-items: baseline;
+}
+.period-label {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.xp-summary {
+  gap: 24px;
+  padding-block: 24px;
+}
+.xp-summary span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.xp-summary strong {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.xp-summary small {
+  font-size: 14px;
+}
+.check-in-status {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-block: 20px 28px;
+}
+.category-breakdown {
+  max-width: 960px;
+}
+.category-breakdown .section-heading {
+  margin-bottom: 12px;
+}
+.category-breakdown > .note {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.category-row {
+  padding-block: 16px;
+}
+.category-row > div {
+  font-size: 15px;
+}
+.category-row small {
+  font-size: 14px;
+}
+.xp-explainer {
+  font-size: 15px;
+  margin-top: 28px;
+  padding-top: 0;
+}
+.xp-explainer summary {
+  padding: 18px 0;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.xp-guide {
+  max-width: 960px;
+  padding-top: 10px;
+  padding-bottom: 8px;
+}
+.xp-explainer .xp-guide-intro {
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 2px 0 18px;
+}
+.xp-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.xp-rules > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 18px;
+  background: var(--surface-soft);
+  border: 1px solid #e6ebf3;
+  border-radius: 12px;
+}
+.xp-rules dt {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.xp-rules dt small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.xp-rules dd {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.xp-rules dd span {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.xp-guidance {
+  max-width: 68ch;
+}
+.xp-explainer .xp-guidance p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.xp-guidance strong {
+  color: #26354d;
+  font-weight: 600;
+}
+.budget-fields {
+  gap: 22px 28px;
+}
+.budget-fields small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.purchase-category select {
+  min-height: 40px;
+  font-size: 13px;
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.legal-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.site-footer {
+  flex-wrap: wrap;
+}
+.site-footer .legal-links {
+  flex-basis: 100%;
+}
+.legal-notice {
+  font-size: 14px;
+  max-width: 65ch;
+  line-height: 1.6;
+}
+.legal-notice a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-page {
+  max-width: 1120px;
+  margin: auto;
+  padding: 24px clamp(20px, 5vw, 64px) 64px;
+}
+.legal-page header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.legal-page article {
+  max-width: 74ch;
+  margin: 48px auto;
+}
+.legal-page h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  letter-spacing: -0.035em;
+  margin-bottom: 16px;
+}
+.legal-page h2 {
+  font-size: 22px;
+  margin: 32px 0 12px;
+}
+.legal-page :is(p, li) {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #46546a;
+}
+.legal-page li {
+  margin-bottom: 10px;
+}
+.legal-page article a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #1d4288;
+  overflow-wrap: anywhere;
+}
+.legal-updated {
+  font-size: 14px !important;
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+  .panel h2 {
+    font-size: 22px;
+  }
+  .xp-rules {
+    grid-template-columns: 1fr;
+  }
+  .xp-rules > div {
+    padding: 16px;
+  }
+  .xp-summary {
+    gap: 12px;
+  }
+  .xp-summary span {
+    font-size: 13px;
+    min-height: 39px;
+  }
+  .xp-summary strong {
+    font-size: 28px;
+  }
+  .xp-summary small {
+    font-size: 13px;
+  }
+  .period-label {
+    font-size: 13px;
+  }
+  .legal-page header .brand-logo {
+    width: 150px;
+  }
+  .hero h1 {
+    font-size: clamp(42px, 11vw, 62px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+/* SR */
