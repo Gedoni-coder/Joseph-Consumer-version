@@ -37,6 +37,14 @@ em {
   letter-spacing: -0.075em;
   margin: 24px 0 28px;
 }
+.hero-subline {
+  display: block;
+  margin-top: 20px;
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
 .hero h1 br:last-child {
   display: none;
 }

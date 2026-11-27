@@ -1,0 +1,16 @@
+.product-review-header {
+  padding: 16px 24px;
+  background: #03031d;
+  color: white;
+  border-bottom: 1px solid #54617b;
+}
+.product-review-header > div { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.product-review-header a { color: #dbeafe; text-decoration: underline; }
+.product-review-header p { color: #dbe3f0; font-size: 14px; line-height: 1.5; margin: 10px 0; }
+.product-review-header nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.product-review-header button { color: #fff; background: #192442; border: 1px solid #54617b; border-radius: 8px; padding: 10px 16px; min-height: 44px; font: inherit; cursor: pointer; }
+.product-review-header button[aria-pressed="true"] { color: #03031d; background: white; }
+.product-review-header button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+@media (max-width: 480px) { .product-review-header { padding: 14px 16px; } }
+
+/* SR */
