@@ -131,6 +131,14 @@ export function SpendingHistory({ changed }: { changed: () => Promise<void> }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useNotice();
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const visiblePurchases =
+    history?.purchases.filter(
+      (p) =>
+        (category === "all" || (p.category || "uncategorized") === category) &&
+        p.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+    ) ?? [];
   const requestId = useRef(crypto.randomUUID());
   const reload = async () => setHistory(await api<History>("/purchases"));
   useEffect(() => {
@@ -248,6 +256,56 @@ export function SpendingHistory({ changed }: { changed: () => Promise<void> }) {
         </button>
       ) : history.purchases.length ? (
         <>
+          <div className="purchase-filters">
+            <label>
+              Search loaded purchases
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search by purchase name"
+              />
+            </label>
+            <label>
+              Filter by category
+              <select
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                <option value="all">All categories</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+                <option value="uncategorized">Uncategorized</option>
+              </select>
+            </label>
+            {(search || category !== "all") && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setSearch("");
+                  setCategory("all");
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+          <p className="note" role="status">
+            Showing {visiblePurchases.length} of {history.purchases.length}{" "}
+            loaded purchases
+            {history.nextOffset !== null
+              ? ". Load older purchases to include more history."
+              : "."}
+          </p>
+          {visiblePurchases.length === 0 && (
+            <p className="empty-copy">
+              No loaded purchases match these filters.
+            </p>
+          )}
           <div className="history-scroll">
             <table>
               <caption className="sr-only">
@@ -264,7 +322,7 @@ export function SpendingHistory({ changed }: { changed: () => Promise<void> }) {
                 </tr>
               </thead>
               <tbody>
-                {history.purchases.map((p) => (
+                {visiblePurchases.map((p) => (
                   <tr key={p.id}>
                     <td className="history-amount">{money(p.amount)}</td>
                     <td>

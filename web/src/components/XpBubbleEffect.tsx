@@ -261,7 +261,7 @@ export function XpBubbleEffect() {
       const { amount, label } = customEvent.detail || { amount: 10 };
 
       const now = performance.now();
-      const count = Math.floor(22 + Math.random() * 7); // 22 to 28 bubbles
+      const count = 1; // Show the confirmed award once, without covering the interface.
       const width = window.innerWidth;
       const height = window.innerHeight;
 
@@ -276,7 +276,7 @@ export function XpBubbleEffect() {
         const vy = -(1.5 + Math.random() * 1.3);
         const vx = (Math.random() - 0.5) * 1.2;
         // Small, delicate spheres (34px to 46px diameter -> radius 17px to 23px)
-        const radius = Math.floor(17 + Math.random() * 6);
+        const radius = 28;
         const mass = Math.pow(radius / 20, 2);
 
         newBubbles.push({
@@ -290,7 +290,7 @@ export function XpBubbleEffect() {
           amount,
           label: i === 0 ? label : undefined,
           birthTime: now,
-          lifeMs: 5000, // 5 seconds float
+          lifeMs: 1800,
           seed: Math.random() * 100,
           squash: 1.0,
           squashAngle: 0,

@@ -8,6 +8,16 @@ Preserve the incoming screens and assets for local design review. Retain the pro
 
 The development server exposes the screen review at `/?review=product`. Its banner identifies sample data and links back to the working app. Vite removes the review import from production builds. The new screen components are not reachable through the production application.
 
+## Selected features integrated into the working app
+
+- Adapted the incoming category-filter pattern to saved purchases. Search and category selection operate on the loaded history, explicitly identify pagination limits, and leave dashboard totals unchanged.
+- Adapted the template/envelope concept to the existing weekly category-budget endpoint. Everyday, Study and Household are editable example splits of a user-entered weekly amount. Applying a template changes only the form draft; saving uses the existing authenticated API. Integer-kobo allocation preserves the entered total, including rounding remainder.
+- Added the balance-summary pattern to Manage using recorded balances and their confirmation timestamps. Sandbox balances remain excluded; stale inputs still restrict the financial engine.
+- Added a seven-day streak display from server progress. Reused the incoming celebration renderer only after a positive change in server-reported lifetime XP. Initial loads, reloads and negative corrections do not award or celebrate XP. Reduced-motion preferences are respected.
+- Preserved the two-step account/onboarding flow, existing category IDs, consent, authentication, ownership enforcement, daily allowance, burn rate and runway formulas. No schema or API contract changes.
+
+The original Grow, Games and four-step onboarding remain review-only. Their sample data, localStorage awards, premium flags and invitation simulations are not part of the working app.
+
 ## Findings that block releasing the new screens
 
 | Area | Observed behavior | Required integration |
@@ -30,6 +40,7 @@ This is a source integration and design preview, not completion of the Grow/Game
 - 12 browser checks passed across desktop, 390px mobile and 320px mobile, covering real onboarding and persisted planning, policy pages, readable XP guidance, and exclusion of the prototype from the production entry.
 - All six review screens opened at 1440px and 390px without page errors, API requests or horizontal page overflow. Fixed the Grow status header wrapping discovered during that review. Deep lesson/game interactions still need their own acceptance review.
 - Incoming font declarations now use system fonts. Preview invitation sharing is disabled to avoid distributing inactive links.
+- Selected-feature follow-up: the expanded real-data onboarding test passed at desktop, 390px and 320px. It verifies template draft isolation and saved totals, purchase filtering, unchanged financial results, Manage summaries, and server-confirmed XP without reload/deletion celebrations. The other nine interface/routing checks also passed. The reused celebration is limited to one short-lived award badge.
 
 ## Next implementation sequence
 

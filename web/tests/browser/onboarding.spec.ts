@@ -3,6 +3,13 @@ test("template answers populate the dashboard and its modules once", async ({
   page,
 }, info) => {
   const id = Date.now().toString() + Math.floor(Math.random() * 1000);
+  await page.addInitScript(() =>
+    window.addEventListener("joseph-xp-awarded", (event) => {
+      document.documentElement.dataset.lastXpAward = String(
+        (event as CustomEvent).detail.amount,
+      );
+    }),
+  );
   await page.goto("/");
   await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Full name").fill("Onboarding QA");
@@ -84,8 +91,70 @@ test("template answers populate the dashboard and its modules once", async ({
       .click();
     await expect(page.getByTestId("burn-rate")).toHaveText("₦7,000/day");
     await expect(page.getByTestId("weekly-xp")).toHaveText("6 XP");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-last-xp-award",
+      "6",
+    );
+    await page
+      .getByRole("combobox", { name: "Filter by category", exact: true })
+      .selectOption("transport");
+    await expect(
+      page.getByText("No loaded purchases match these filters."),
+    ).toBeVisible();
+    await expect(page.getByTestId("burn-rate")).toHaveText("₦7,000/day");
+    await page
+      .getByRole("button", { name: "Clear filters", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search loaded purchases", exact: true })
+      .fill("grocer");
+    await expect(
+      page.getByRole("row").filter({ hasText: "Groceries" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Clear filters", exact: true })
+      .click();
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await page.getByRole("button", { name: "Plan", exact: true }).click();
+    await page
+      .getByText("Start with a weekly template", { exact: true })
+      .click();
+    await page
+      .getByLabel("Weekly template total (₦)", { exact: true })
+      .fill("10000");
+    await page
+      .getByRole("button", { name: "Apply to draft limits", exact: true })
+      .click();
+    await expect(
+      page.getByRole("spinbutton", { name: "Food & groceries", exact: true }),
+    ).toHaveValue("4000");
+    const beforeSave = await (
+      await page.request.get("/api/consumer/progress")
+    ).json();
+    expect(
+      beforeSave.categories.every(
+        (c: { limit: number | null }) => c.limit === null,
+      ),
+    ).toBe(true);
+    await page
+      .getByRole("button", { name: "Save weekly limits", exact: true })
+      .click();
+    await expect(
+      page.getByText("Your weekly category limits are saved.", { exact: true }),
+    ).toBeVisible();
+    const savedTemplate = await (
+      await page.request.get("/api/consumer/progress")
+    ).json();
+    expect(
+      savedTemplate.categories.reduce(
+        (sum: number, c: { limit: number | null }) => sum + (c.limit ?? 0),
+        0,
+      ),
+    ).toBe(1000000);
+    expect(
+      savedTemplate.categories.find((c: { id: string }) => c.id === "food")
+        .limit,
+    ).toBe(400000);
     await page
       .getByRole("spinbutton", { name: "Food & groceries", exact: true })
       .fill("10000");
@@ -116,6 +185,10 @@ test("template answers populate the dashboard and its modules once", async ({
     await page.reload();
     await expect(page.getByTestId("safe-to-spend")).toHaveText("₦2,166.66/day");
     await expect(page.getByTestId("burn-rate")).toHaveText("₦7,000/day");
+    await expect(page.getByTestId("weekly-xp")).toHaveText("6 XP");
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-last-xp-award",
+    );
     await expect(page.getByTestId("projected-runway")).toHaveText("14.3days");
     await expect(
       page.getByRole("row").filter({ hasText: "Groceries" }),
@@ -135,7 +208,15 @@ test("template answers populate the dashboard and its modules once", async ({
       .click();
     await expect(page.getByTestId("burn-rate")).toHaveText("—/day");
     await expect(page.getByTestId("weekly-xp")).toHaveText("0 XP");
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-last-xp-award",
+    );
     await expect(page.getByTestId("projected-runway")).toHaveText("—days");
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    await drawer.getByRole("button", { name: "Manage", exact: true }).click();
+    const balances = page.getByRole("region", { name: "Balance overview" });
+    await expect(balances).toContainText("₦100,000");
+    await expect(balances).toContainText("Need reconfirming0");
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await page.getByRole("button", { name: "Bills & goals" }).click();
     await expect(

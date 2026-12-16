@@ -1,0 +1,138 @@
+.budget-starter {
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.budget-starter summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 16px;
+}
+.budget-starter p {
+  max-width: 68ch;
+}
+.starter-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.starter-choices button {
+  background: white;
+  color: #03031d;
+  border: 1px solid #ccd4e2;
+  padding: 10px 16px;
+  border-radius: 8px;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.starter-choices button[aria-pressed="true"] {
+  background: #03031d;
+  border-color: #03031d;
+  color: white;
+}
+.starter-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+.starter-split li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.budget-starter > label {
+  display: block;
+  max-width: 360px;
+  margin: 16px 0;
+}
+.budget-starter input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.streak-milestone {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 20px 0;
+  background: var(--surface-soft);
+}
+.streak-milestone > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.streak-milestone span {
+  font-size: 14px;
+}
+.streak-steps {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.streak-steps span {
+  text-align: center;
+  border: 1px solid #ccd4e2;
+  border-radius: 8px;
+  padding: 10px 0;
+  background: white;
+  color: #535e73;
+}
+.streak-steps .complete {
+  background: #03031d;
+  color: white;
+  border-color: #03031d;
+}
+.streak-milestone p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 0;
+  max-width: 68ch;
+}
+.purchase-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 24px 0 12px;
+}
+.purchase-filters label {
+  flex: 1;
+  min-width: 180px;
+}
+.purchase-filters input,
+.purchase-filters select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.manage-summary {
+  margin-bottom: 12px;
+}
+@media (max-width: 480px) {
+  .starter-split {
+    grid-template-columns: 1fr;
+  }
+  .purchase-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .streak-milestone {
+    padding: 14px;
+  }
+  .streak-steps {
+    gap: 4px;
+  }
+}
+
+/* SR */

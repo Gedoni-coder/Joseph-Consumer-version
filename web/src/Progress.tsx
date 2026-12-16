@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BudgetStarter } from "./BudgetStarter";
+import { triggerXpCelebration } from "./components/XpBubbleEffect";
 import { CATEGORIES } from "../../backend/src/consumer/progress-rules";
 import { api, kobo, money } from "./api";
 import { date, ErrorMessage } from "./components";
@@ -45,6 +47,22 @@ export function WeeklyProgress({
   const [busy, setBusy] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
+  const [draft, setDraft] = useState<{
+    week: string;
+    limits: Record<string, number>;
+  } | null>(null);
+  const previousXp = useRef<number | null>(null);
+  useEffect(() => {
+    if (!data || planning) return;
+    const before = previousXp.current;
+    previousXp.current = data.xp.totalMilli;
+    if (before !== null && data.xp.totalMilli > before) {
+      triggerXpCelebration(
+        (data.xp.totalMilli - before) / 1000,
+        "Track XP confirmed",
+      );
+    }
+  }, [data, planning]);
   useEffect(() => {
     let active = true;
     api<Progress>("/progress")
@@ -109,6 +127,16 @@ export function WeeklyProgress({
             Choose limits for this week. Leave a field blank for no limit, or
             enter zero to plan no spending in that category.
           </p>
+          <BudgetStarter
+            disabled={busy}
+            apply={(limits) => {
+              setDraft({ week: data.weekStart, limits });
+              setFormVersion((v) => v + 1);
+              setNotice(
+                "Template applied to your draft. Review the amounts, then save weekly limits.",
+              );
+            }}
+          />
           <form
             key={`${data.weekStart}-${formVersion}`}
             onSubmit={async (event) => {
@@ -132,6 +160,7 @@ export function WeeklyProgress({
                   }),
                 );
                 setFormVersion((v) => v + 1);
+                setDraft(null);
                 setNotice("Your weekly category limits are saved.");
               } catch (e) {
                 setError((e as Error).message);
@@ -157,7 +186,13 @@ export function WeeklyProgress({
                         min="0"
                         max="10000000000"
                         step="0.01"
-                        defaultValue={c.limit === null ? "" : c.limit / 100}
+                        defaultValue={
+                          draft?.week === data.weekStart
+                            ? (draft.limits[c.id] ?? 0) / 100
+                            : c.limit === null
+                              ? ""
+                              : c.limit / 100
+                        }
                         placeholder="No limit"
                       />
                     </span>
@@ -205,6 +240,36 @@ export function WeeklyProgress({
               ? "Today’s check-in is complete."
               : "Record a categorized purchase made today to check in."}
           </p>
+          <div
+            className="streak-milestone"
+            aria-label="Seven-day streak progress"
+          >
+            <div>
+              <strong>One day at a time</strong>
+              <span>
+                {data.xp.streak} consecutive{" "}
+                {data.xp.streak === 1 ? "day" : "days"}
+              </span>
+            </div>
+            <div className="streak-steps" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, i) => (
+                <span
+                  key={i}
+                  className={
+                    i < (data.xp.streak ? ((data.xp.streak - 1) % 7) + 1 : 0)
+                      ? "complete"
+                      : ""
+                  }
+                >
+                  {i + 1}
+                </span>
+              ))}
+            </div>
+            <p>
+              Each seven-day block of eligible check-ins earns 24 XP. No
+              purchase today? There is no need to spend just to keep a streak.
+            </p>
+          </div>
           <CategoryBreakdown period={data} />
           <details className="xp-explainer">
             <summary>How Track XP works</summary>

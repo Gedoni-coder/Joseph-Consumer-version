@@ -6,6 +6,7 @@ import { PasswordRecovery } from "./PasswordRecovery";
 import { useNotice } from "./useNotice";
 import { CommitmentDate } from "./CommitmentDate";
 import { WeeklyProgress } from "./Progress";
+import { XpBubbleEffect } from "./components/XpBubbleEffect";
 import { LegalPage, LEGAL_PATHS, type LegalPath } from "./Legal";
 import { LegalLinks } from "./LegalLinks";
 import { api, kobo, money, type Dashboard, type State, type User } from "./api";
@@ -88,6 +89,7 @@ function Workspace({
   const state = data?.state;
   return (
     <div className="workspace">
+      <XpBubbleEffect />
       <dialog
         className="workspace-drawer"
         ref={menu}
@@ -536,6 +538,37 @@ function Workspace({
                     </p>
                   </div>
                 </div>
+                <section
+                  className="balance-summary manage-summary"
+                  aria-label="Balance overview"
+                >
+                  <div>
+                    <span>Recorded available money</span>
+                    <strong>{money(state?.liquid ?? 0)}</strong>
+                  </div>
+                  <div>
+                    <span>Manual balances</span>
+                    <strong>{data.inputs.accounts.length}</strong>
+                  </div>
+                  <div>
+                    <span>Need reconfirming</span>
+                    <strong>
+                      {
+                        data.inputs.accounts.filter(
+                          (item) =>
+                            Date.parse(data.inputs.asOf) -
+                              Date.parse(item.confirmedAt) >
+                            86400000,
+                        ).length
+                      }
+                    </strong>
+                  </div>
+                </section>
+                <p className="note">
+                  From the balances you entered. Test bank balances are
+                  excluded. Reconfirm balances older than 24 hours before
+                  relying on spending estimates.
+                </p>
                 <div className="content-grid">
                   <section className="panel">
                     <h2>Available money</h2>
