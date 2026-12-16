@@ -203,7 +203,8 @@ export function Landing({
             <p>
               This planning beta saves your entries and calculates from them.
               Mono sandbox connections are available for testing. Verification
-              messages and WhatsApp are not available yet.
+              messages are unavailable. Where enabled, you can opt in to
+              WhatsApp expense logging in Track.
             </p>
             <button className="button light" onClick={() => open("register")}>
               Start your plan <Arrow />
@@ -546,7 +547,7 @@ export function Consent({ save, busy }: { save: () => void; busy: boolean }) {
       <p>
         JOSEPH will store the balances, commitments and spending plan you enter,
         and use them to calculate a personal forecast. In the hosted app, your
-        information is stored on JOSEPH?s servers. These are estimates from your
+        information is stored on JOSEPH’s servers. These are estimates from your
         entries, not verified bank information.
       </p>
       <ul>

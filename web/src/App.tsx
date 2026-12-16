@@ -6,6 +6,7 @@ import { PasswordRecovery } from "./PasswordRecovery";
 import { useNotice } from "./useNotice";
 import { CommitmentDate } from "./CommitmentDate";
 import { WeeklyProgress } from "./Progress";
+import { WhatsAppExpenses } from "./WhatsAppExpenses";
 import { XpBubbleEffect } from "./components/XpBubbleEffect";
 import { LegalPage, LEGAL_PATHS, type LegalPath } from "./Legal";
 import { LegalLinks } from "./LegalLinks";
@@ -44,6 +45,7 @@ function Workspace({
   const [formVersion, setFormVersion] = useState(0);
   const [simulation, setSimulation] = useState<State | null>(null);
   const [connectAfterSetup, setConnectAfterSetup] = useState(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const menu = useRef<HTMLDialogElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const refresh = async () => setData(await api<Dashboard>("/dashboard"));
@@ -197,6 +199,7 @@ function Workspace({
                 run(
                   async () => {
                     await refresh();
+                    setHistoryRevision((value) => value + 1);
                     setSimulation(null);
                   },
                   "Your picture is up to date.",
@@ -482,7 +485,14 @@ function Workspace({
                     )}
                   </section>
                 </div>
-                <SpendingHistory changed={refresh} />
+                <SpendingHistory
+                  changed={refresh}
+                  refreshKey={historyRevision}
+                />
+                <WhatsAppExpenses
+                  phone={initialUser.phone}
+                  refreshKey={historyRevision}
+                />
                 <WeeklyProgress refreshKey={data} />
                 <section className="panel">
                   <div className="section-heading">

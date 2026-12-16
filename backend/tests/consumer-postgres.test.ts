@@ -1,6 +1,6 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as mono from "../src/consumer/mono";
 import {
@@ -88,6 +88,182 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
       if (prisma) {
         await prisma.user.deleteMany({ where: { id: { in: ids } } });
         await prisma.$disconnect();
+      }
+    });
+    it("only accepts paired, signed WhatsApp entries once and respects revocation", async () => {
+      const jar: Jar = {},
+        other: Jar = {};
+      const userId = await register(jar);
+      await register(other);
+      const from = "234" + (await request(jar, "/me")).body.user.phone.slice(1);
+      const endpoint = url.replace("/api/consumer", "/api/meta/whatsapp");
+      const secret = randomUUID(),
+        verify = randomUUID();
+      const real = globalThis.fetch;
+      const replies: string[] = [];
+      const spy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input, init) => {
+          if (String(input).startsWith("https://graph.facebook.com/")) {
+            replies.push(String(init?.body));
+            return new Response("{}", { status: 200 });
+          }
+          if (!String(input).startsWith("http://127.0.0.1:"))
+            throw Error("Offline test");
+          return real(input, init);
+        });
+      const send = (
+        text: string,
+        id = randomUUID(),
+        sender = from,
+        phone = "123456",
+        age = 0,
+        bad = false,
+      ) => {
+        const body = JSON.stringify({
+          object: "whatsapp_business_account",
+          entry: [
+            {
+              id: "654321",
+              changes: [
+                {
+                  field: "messages",
+                  value: {
+                    messaging_product: "whatsapp",
+                    metadata: { phone_number_id: phone },
+                    messages: [
+                      {
+                        from: sender,
+                        id,
+                        type: "text",
+                        timestamp: String(Math.floor(Date.now() / 1000) - age),
+                        text: { body: text },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        });
+        return fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Hub-Signature-256":
+              "sha256=" +
+              createHmac("sha256", secret)
+                .update(body + (bad ? " " : ""))
+                .digest("hex"),
+          },
+          body,
+        });
+      };
+      try {
+        vi.stubEnv("WHATSAPP_ENABLED", "false");
+        expect((await request(jar, "/whatsapp")).body).toEqual({ enabled: false });
+        expect((await request(jar, "/whatsapp", "DELETE", {})).response.status).toBe(503);
+        expect((await send("STOP")).status).toBe(404);
+        for (const [k, v] of Object.entries({
+          WHATSAPP_ENABLED: "true",
+          META_APP_SECRET: secret,
+          META_VERIFY_TOKEN: verify,
+          WHATSAPP_LINK_KEY: randomUUID(),
+          META_PHONE_NUMBER_ID: "123456",
+          META_WABA_ID: "654321",
+          META_WHATSAPP_NUMBER: "2348012345678",
+          META_ACCESS_TOKEN: randomUUID(),
+          META_GRAPH_VERSION: "v25.0",
+        }))
+          vi.stubEnv(k, v);
+        const challenge =
+          endpoint +
+          "?hub.mode=subscribe&hub.challenge=58293&hub.verify_token=";
+        expect((await fetch(challenge + "invalid")).status).toBe(403);
+        expect(await (await fetch(challenge + verify)).text()).toBe("58293");
+        expect((await request({}, "/whatsapp")).response.status).toBe(401);
+        const consent = {
+          accepted: true,
+          version: (await request(jar, "/whatsapp")).body.version,
+        };
+        expect(
+          (await request(jar, "/whatsapp/link", "POST", consent)).response
+            .status,
+        ).toBe(409);
+        await request(jar, "/consent", "POST", {
+          accepted: true,
+          version: "manual-planning-2026-10-16",
+        });
+        await prisma.consumerPlan.create({
+          data: { userId, daily: 10000n, reserve: 0n },
+        });
+        expect(
+          (await request(jar, "/whatsapp/link", "POST", {})).response.status,
+        ).toBe(400);
+        const pairing =
+          "LINK " +
+          (await request(jar, "/whatsapp/link", "POST", consent)).body.code;
+        expect(
+          (await send(pairing, randomUUID(), from, "123456", 0, true)).status,
+        ).toBe(403);
+        await send(pairing, randomUUID(), "2348000000000");
+        await send(pairing, randomUUID(), from, "333333");
+        expect((await request(jar, "/whatsapp")).body.linked).toBe(false);
+        await prisma.consumerWhatsAppLink.update({
+          where: { userId },
+          data: { expiresAt: new Date(0) },
+        });
+        await send(pairing);
+        expect((await request(jar, "/whatsapp")).body.linked).toBe(false);
+        const valid =
+          "LINK " +
+          (await request(jar, "/whatsapp/link", "POST", consent)).body.code;
+        await send(valid);
+        await send(valid);
+        expect((await request(jar, "/whatsapp")).body.linked).toBe(true);
+        expect((await request(other, "/whatsapp")).body.linked).toBe(false);
+        const text = "SPENT 2500.50 food Private cafe",
+          id = randomUUID();
+        await send(text, randomUUID(), from, "123456", 7200);
+        await send("SPENT 1.999 food Lunch");
+        await send("SPENT 50 fake Dinner");
+        await send(text, randomUUID(), "2348000000000");
+        expect((await request(jar, "/purchases")).body.purchases).toHaveLength(
+          0,
+        );
+        const sent = await Promise.all([send(text, id), send(text, id)]);
+        expect(sent.map((r) => r.status)).toEqual([200, 200]);
+        const purchases = (await request(jar, "/purchases")).body.purchases;
+        expect(purchases).toHaveLength(1);
+        expect(purchases[0]).toMatchObject({
+          amount: 250050,
+          category: "food",
+          label: "Private cafe",
+        });
+        expect((await request(jar, "/progress")).body.xp.totalMilli).toBe(6000);
+        expect(replies).toHaveLength(2);
+        expect(replies.join(" ")).not.toContain("Private cafe");
+        expect(replies.join(" ")).not.toContain("2500.50");
+        await request(jar, "/purchases/" + purchases[0].id, "DELETE", {});
+        await send(text, id);
+        expect((await request(jar, "/progress")).body.xp.totalMilli).toBe(0);
+        await send("STOP");
+        await send(valid);
+        await send(text);
+        expect((await request(jar, "/whatsapp")).body.linked).toBe(false);
+        expect((await request(jar, "/purchases")).body.purchases).toHaveLength(
+          0,
+        );
+        await request(jar, "/whatsapp/link", "POST", consent);
+        await request(jar, "/planning-data", "DELETE", {
+          confirmation: "DELETE",
+        });
+        expect(
+          await prisma.consumerWhatsAppLink.count({ where: { userId } }),
+        ).toBe(0);
+      } finally {
+        spy.mockRestore();
+        vi.unstubAllEnvs();
       }
     });
     it("exposes only the consumer API and rejects malformed or oversized bodies", async () => {

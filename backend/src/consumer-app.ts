@@ -1,3 +1,4 @@
+import { whatsappWebhook } from "./consumer/whatsapp";
 import express from "express";
 import helmet from "helmet";
 import consumerRoutes from "./consumer/routes";
@@ -7,6 +8,7 @@ const app = express();
 app.disable("x-powered-by");
 if (process.env.VERCEL === "1") app.set("trust proxy", 1);
 app.use(helmet());
+app.use("/api/meta/whatsapp", whatsappWebhook);
 app.use(express.json({ limit: "32kb" }));
 app.get("/api/health", (_req, res) =>
   res.json({ status: "ok", service: "joseph-consumer" }),

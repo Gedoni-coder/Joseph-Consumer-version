@@ -1,3 +1,6 @@
+import { consentVersion, hasConsent } from "./consent";
+import { recordPurchase } from "./record-purchase";
+import { whatsappConfigured, whatsappRoutes } from "./whatsapp";
 import { Router, Request, Response, NextFunction } from "express";
 import { isDeepStrictEqual } from "node:util";
 import rateLimit from "express-rate-limit";
@@ -42,7 +45,7 @@ router.use(
   }),
 );
 const COOKIE_PATH = "/api/consumer";
-const consentVersion = "manual-planning-2026-10-16";
+
 function cookie(req: Request, name: string) {
   const value = req.headers.cookie
     ?.split(";")
@@ -127,7 +130,7 @@ router.get("/capabilities", (_req, res) =>
     emailVerification: false,
     phoneVerification: false,
     passwordRecovery: recoveryConfigured(),
-    whatsapp: false,
+    whatsapp: whatsappConfigured(),
     mode: "manual-planning",
     consentVersion,
   }),
@@ -296,17 +299,6 @@ function validateCommitmentDate(dueDate: string, original?: string) {
       { status: 400 },
     );
 }
-async function hasConsent(tx: Prisma.TransactionClient, userId: string) {
-  const consent = await tx.consumerConsent.findFirst({
-    where: { userId, purpose: "manual-planning" },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!consent?.accepted || consent.version !== consentVersion)
-    throw Object.assign(
-      new Error("Review and accept the planning consent first."),
-      { status: 409 },
-    );
-}
 async function inputs(
   tx: Prisma.TransactionClient,
   userId: string,
@@ -434,6 +426,7 @@ router.post("/consent", async (req, res) => {
   res.json({ ok: true });
 });
 router.use("/banks", bankRoutes(hasConsent));
+router.use("/whatsapp", whatsappRoutes);
 const purchaseCategory = Joi.string().valid(
   ...CATEGORIES.map((c) => c.id),
   "uncategorized",
@@ -574,65 +567,7 @@ router.post("/purchases", async (req, res) => {
     );
   const saved = await withLockedUser(req.userId, async (tx) => {
     await hasConsent(tx, req.userId);
-    const existing = await tx.consumerPurchase.findUnique({
-      where: {
-        userId_requestId: { userId: req.userId, requestId: body.requestId },
-      },
-    });
-    if (existing) {
-      if (
-        existing.deletedAt !== null ||
-        existing.category !== body.category ||
-        existing.label !== body.label ||
-        existing.amount !== BigInt(body.amount) ||
-        existing.occurredOn !== body.occurredOn
-      )
-        throw Object.assign(
-          new Error(
-            "This purchase request was already used. Start a new entry.",
-          ),
-          { status: 409 },
-        );
-      return existing;
-    }
-    const totals = await tx.consumerPurchase.aggregate({
-      where: { userId: req.userId, deletedAt: null },
-      _count: true,
-      _sum: { amount: true },
-    });
-    if (
-      totals._count >= 10000 ||
-      (totals._sum.amount ?? 0n) + BigInt(body.amount) > BigInt(MAX_MONEY)
-    )
-      throw Object.assign(
-        new Error(
-          "Your purchase history has reached its supported limit. Export your records before removing older entries.",
-        ),
-        { status: 409 },
-      );
-    const now = new Date();
-    const duplicate = await tx.consumerPurchase.findFirst({
-      where: {
-        userId: req.userId,
-        amount: BigInt(body.amount),
-        createdAt: { gte: new Date(now.getTime() - 60000) },
-      },
-      select: { id: true },
-    });
-    const purchase = await tx.consumerPurchase.create({
-      data: {
-        ...body,
-        amount: BigInt(body.amount),
-        userId: req.userId,
-        createdAt: now,
-        xpEligible:
-          !duplicate &&
-          body.category !== "uncategorized" &&
-          body.occurredOn === nigeriaDate(now),
-      },
-    });
-    await reconcileTrackXp(tx, req.userId);
-    return purchase;
+    return recordPurchase(tx, req.userId, body);
   });
   res.json({
     purchase: {

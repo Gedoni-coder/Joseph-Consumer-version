@@ -125,7 +125,13 @@ export function BurnRate({
   );
 }
 
-export function SpendingHistory({ changed }: { changed: () => Promise<void> }) {
+export function SpendingHistory({
+  changed,
+  refreshKey,
+}: {
+  changed: () => Promise<void>;
+  refreshKey: number;
+}) {
   const [history, setHistory] = useState<History | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -142,8 +148,18 @@ export function SpendingHistory({ changed }: { changed: () => Promise<void> }) {
   const requestId = useRef(crypto.randomUUID());
   const reload = async () => setHistory(await api<History>("/purchases"));
   useEffect(() => {
-    void reload().catch((e) => setError(e.message));
-  }, []);
+    let active = true;
+    api<History>("/purchases")
+      .then((value) => {
+        if (active) setHistory(value);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
   return (
     <section
       className="panel spending-history"

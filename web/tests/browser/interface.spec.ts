@@ -57,6 +57,7 @@ test("XP guidance has a readable hierarchy and works with a keyboard", async ({
   const user = {
     id: "visual-check",
     name: "Review",
+    phone: "08012345678",
     email: "review@example.com",
   };
   const inputs = {
@@ -96,8 +97,52 @@ test("XP guidance has a readable hierarchy and works with a keyboard", async ({
       },
     }),
   );
+  let linked = false,
+    pending = false;
+  const number = "2348012345678";
+  await page.route("**/api/consumer/whatsapp", (r) => {
+    if (r.request().method() === "DELETE") {
+      linked = false;
+      pending = false;
+    }
+    return r.fulfill({
+      json: {
+        enabled: true,
+        version: "test",
+        number,
+        linked,
+        pending,
+        until: now.toISOString(),
+      },
+    });
+  });
+  await page.route("**/api/consumer/whatsapp/link", (r) => {
+    expect(r.request().postDataJSON()).toEqual({
+      accepted: true,
+      version: "test",
+    });
+    pending = true;
+    return r.fulfill({
+      json: { code: "test-code", expiresAt: now.toISOString() },
+    });
+  });
   await page.route("**/api/consumer/purchases", (r) =>
-    r.fulfill({ json: { purchases: [], nextOffset: null } }),
+    r.fulfill({
+      json: {
+        purchases: linked
+          ? [
+              {
+                id: "sample",
+                amount: 250000,
+                label: "Lunch",
+                category: "food",
+                occurredOn: today,
+              },
+            ]
+          : [],
+        nextOffset: null,
+      },
+    }),
   );
   await page.route("**/api/consumer/progress", (r) =>
     r.fulfill({
@@ -121,6 +166,26 @@ test("XP guidance has a readable hierarchy and works with a keyboard", async ({
     }),
   );
   await page.goto("/");
+  const panel = page.getByRole("region", { name: "WhatsApp expenses" });
+  await panel.locator("summary").click();
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: "Start pairing" }).click();
+  await expect(
+    panel.getByRole("link", { name: "Send pairing message" }),
+  ).toHaveAttribute(
+    "href",
+    "https://wa.me/" + number + "?text=LINK%20test-code",
+  );
+  linked = true;
+  pending = false;
+  await panel.getByRole("button", { name: "Check connection" }).click();
+  await expect(panel.getByText("SPENT 2500 food Lunch")).toBeVisible();
+  await page.getByRole("button", { name: /Refresh/ }).click();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Lunch" }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Disconnect WhatsApp" }).click();
+  await expect(panel.locator("summary")).toBeVisible();
   const summary = page.locator(".xp-explainer summary");
   await summary.focus();
   await page.keyboard.press("Enter");

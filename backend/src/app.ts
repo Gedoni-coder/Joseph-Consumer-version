@@ -1,3 +1,4 @@
+import { whatsappWebhook } from "./consumer/whatsapp";
 import express, { Application, NextFunction, Request, Response } from 'express';
 import './types/express';
 import cors from 'cors';
@@ -65,6 +66,7 @@ app.use(
   })
 );
 
+app.use("/api/meta/whatsapp", whatsappWebhook);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/consumer', consumerRoutes);

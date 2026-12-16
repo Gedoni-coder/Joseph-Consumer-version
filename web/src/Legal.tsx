@@ -35,6 +35,22 @@ const pages = {
           provider identifiers and test account metadata. Do not enter bank
           passwords or payment-card details into JOSEPH.
         </p>
+        <h2>Optional WhatsApp expense logging</h2>
+        <p>
+          If enabled, you can opt in from Track. Meta handles your WhatsApp
+          number, messages and delivery information. We check your number, store
+          a keyed digest of it for linking and keep a digest of each recorded
+          message ID to prevent duplicate entries. We save the purchase amount,
+          category, label and date in your spending history. Do not send bank
+          alerts or secrets.
+        </p>
+        <p>
+          Pairing codes expire in five minutes. Permission to record expenses
+          expires after 30 days. Disconnect in Track or send STOP to remove the
+          link. Expired link records can remain until disconnection, replacement
+          or plan deletion. Consent history and existing purchases are retained
+          separately. Deletion in JOSEPH does not erase copies in WhatsApp.
+        </p>
         <h2>Why we use it</h2>
         <p>
           We use account details to provide your account, authenticate you and
@@ -281,7 +297,9 @@ export function LegalPage({ path }: { path: LegalPath }) {
       <article>
         <p className="eyebrow">JOSEPH · INFORMATION & SUPPORT</p>
         <h1>{page.title}</h1>
-        <p className="legal-updated">Updated 9 November 2026</p>
+        <p className="legal-updated">
+          Updated {path === "/privacy" ? "16 December 2026" : "9 November 2026"}
+        </p>
         {page.content}
       </article>
       <LegalLinks />

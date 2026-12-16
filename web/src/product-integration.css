@@ -135,4 +135,21 @@
   }
 }
 
+.whatsapp-expenses {
+  margin-block: 24px;
+}
+.whatsapp-expenses summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.whatsapp-expenses .text-button {
+  margin: 6px 12px;
+}
+.whatsapp-expenses p {
+  max-width: 66ch;
+}
+.whatsapp-expenses .checkbox {
+  margin-block: 18px;
+}
+
 /* SR */

@@ -63,6 +63,7 @@ model User {
 }
 
 model ConsumerPlan {
+  whatsapp ConsumerWhatsAppLink?
   userId      String   @id
   daily       BigInt
   reserve     BigInt
@@ -70,6 +71,17 @@ model ConsumerPlan {
   confirmedAt DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@map("consumer_plans")
+}
+
+model ConsumerWhatsAppLink {
+  userId      String @id
+  challenge   String? @unique
+  expiresAt   DateTime?
+  senderHash  String? @unique
+  linkedAt    DateTime?
+  lastReplyAt DateTime?
+  plan        ConsumerPlan @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@map("consumer_whatsapp_links")
 }
 
 model ConsumerPurchase {

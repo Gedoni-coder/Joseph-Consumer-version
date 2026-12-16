@@ -1,0 +1,38 @@
+# WhatsApp expense entry
+
+The consumer app uses Meta WhatsApp Cloud API directly. It accepts structured purchase messages. It cannot fetch bank records, process payment instructions, expose balances, or sign anyone in. The older WhatsApp service is separate and is not a production dependency.
+
+## Deployment
+
+Apply the additive Prisma migration `20261216000000_whatsapp_link` before enabling the channel. Deploy with the switch off first. Set the following only in the server environment.
+
+| Name | Value |
+| --- | --- |
+| WHATSAPP_ENABLED | Set to true only for a configured environment |
+| META_WABA_ID | WhatsApp Business Account ID |
+| META_PHONE_NUMBER_ID | Business phone number ID, distinct from the displayed number |
+| META_WHATSAPP_NUMBER | Same business number, international digits only, for the link in Track |
+| META_GRAPH_VERSION | Supported Graph API version selected in the Meta app, in vNN.0 form |
+| META_APP_SECRET | Meta app secret used to authenticate webhook bytes |
+| META_ACCESS_TOKEN | Restricted WhatsApp messaging token for the business number |
+| META_VERIFY_TOKEN | Independent random webhook verification value |
+| WHATSAPP_LINK_KEY | Independent high-entropy key for sender digests |
+
+Use a secret manager. Generate the verification and digest keys independently with at least 32 random bytes each, encoded as base64url. Rotating the digest key invalidates existing sender matches. Remove those links and pair again. Keep credentials out of query logs, source, browser environment variables, screenshots and support tickets.
+
+Configure a test business number first. Enable the channel and redeploy. In Meta, register the HTTPS callback at `/api/meta/whatsapp`, enter the matching verification token and subscribe the correct business account to the messages field. The production callback would be `https://josephai.online/api/meta/whatsapp`. Confirm that the host forwards the unmodified request body. Reject invalid signatures even if delivery fails.
+
+## Acceptance and operations
+
+1. Use a dedicated test account with a saved plan and a matching WhatsApp number. Select Track, opt in, and send the generated LINK message within five minutes. Check the connection in Track.
+2. Send `SPENT 2500.50 food Lunch`. Refresh Track and verify one purchase for ₦2,500.50. Confirm the recorded date, XP and burn rate. Manual balances must remain unchanged.
+3. Send STOP or disconnect in Track. A subsequent expense must create no record. Confirm a second account cannot see the purchase. Erasing planning data cascades to the link.
+4. Disable WHATSAPP_ENABLED and redeploy to halt intake. Investigate failures using status codes only. Never log the raw event, signature, pairing code, sender or message. Delivery acknowledgements are best effort and may be suppressed for rapid entries. Verify the purchase list before sending a new message.
+
+Pairing expires after 30 days. The server processes recognized text messages from a matching numeric WhatsApp sender. It ignores unsupported identifiers, media, status callbacks and invalid commands. Expenses older than ten minutes are ignored. A delayed STOP can still revoke its link. Distinct WhatsApp message IDs represent distinct entries. Sending the same text again is a new purchase. Provider retries reuse the same ID and cannot duplicate a purchase or restore one deleted by the user.
+
+The application never interprets incoming text as a bank alert. Existing purchase limits and XP rules apply. Acknowledgements contain no amounts or labels from the user's data. The hosted callback, delivery and actual number ownership must be verified with Meta before rollout.
+
+[Meta webhook validation](https://developers.facebook.com/docs/graph-api/webhooks/getting-started) · [Meta Cloud API messages](https://www.postman.com/meta/whatsapp-business-platform/request/8gvd47s/send-text-message)
+
+SR
