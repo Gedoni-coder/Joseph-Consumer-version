@@ -87,7 +87,15 @@ const pages = {
           does not include advertising trackers, Google Analytics or requests to
           Google Fonts.
         </p>
-        <h2>Retention and deletion</h2>
+        <h2 id="deletion">Retention and deletion</h2>
+        <p>
+          To unlink WhatsApp, open Track and choose “Disconnect WhatsApp”.
+          To remove your entire account, sign in, open Privacy & account and
+          find “Delete my account”. Enter your password, type DELETE MY ACCOUNT
+          and choose “Permanently delete my account”. Disconnect any linked
+          sandbox banks first. If you cannot sign in, email {email} with the
+          subject “Deletion request”. Never send a password or verification code.
+        </p>
         <p>
           Active account and planning records remain available until you remove
           them or erase your data. Removing a purchase hides it from spending
@@ -298,7 +306,7 @@ export function LegalPage({ path }: { path: LegalPath }) {
         <p className="eyebrow">JOSEPH · INFORMATION & SUPPORT</p>
         <h1>{page.title}</h1>
         <p className="legal-updated">
-          Updated {path === "/privacy" ? "16 December 2026" : "9 November 2026"}
+          Updated {path === "/privacy" ? "30 December 2026" : "9 November 2026"}
         </p>
         {page.content}
       </article>

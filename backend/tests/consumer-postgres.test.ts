@@ -146,7 +146,7 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
       const jar: Jar = {},
         other: Jar = {};
       const userId = await register(jar);
-      await register(other);
+      const otherId = await register(other);
       const from = "234" + (await request(jar, "/me")).body.user.phone.slice(1);
       const endpoint = url.replace("/api/consumer", "/api/meta/whatsapp");
       const secret = randomUUID(),
@@ -234,6 +234,14 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         expect((await fetch(challenge + "invalid")).status).toBe(403);
         expect(await (await fetch(challenge + verify)).text()).toBe("58293");
         expect((await request({}, "/whatsapp")).response.status).toBe(401);
+        vi.stubEnv("WHATSAPP_ENABLED", "pilot");
+        vi.stubEnv("WHATSAPP_PILOT_USER_ID", undefined);
+        expect((await send("STOP")).status).toBe(404);
+        vi.stubEnv("WHATSAPP_PILOT_USER_ID", "invalid");
+        expect((await send("STOP")).status).toBe(404);
+        vi.stubEnv("WHATSAPP_PILOT_USER_ID", userId);
+        const { whatsappConfigured } = await import("../src/consumer/whatsapp");
+        expect(whatsappConfigured()).toBe(false);
         const consent = {
           accepted: true,
           version: (await request(jar, "/whatsapp")).body.version,
@@ -273,7 +281,7 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         await send(valid);
         await send(valid);
         expect((await request(jar, "/whatsapp")).body.linked).toBe(true);
-        expect((await request(other, "/whatsapp")).body.linked).toBe(false);
+        expect((await request(other, "/whatsapp")).body).toEqual({ enabled: false });
         const text = "SPENT 2500.50 food Private cafe",
           id = randomUUID();
         vi.stubEnv("WHATSAPP_ENABLED", "webhook-test");
@@ -281,7 +289,11 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         expect((await send(text)).status).toBe(200);
         expect((await send("STOP")).status).toBe(200);
         expect(replies).toHaveLength(replyCount);
-        vi.stubEnv("WHATSAPP_ENABLED", "true");
+        vi.stubEnv("WHATSAPP_ENABLED", "pilot");
+        vi.stubEnv("WHATSAPP_PILOT_USER_ID", otherId);
+        expect((await send(text)).status).toBe(200);
+        expect(replies).toHaveLength(replyCount);
+        vi.stubEnv("WHATSAPP_PILOT_USER_ID", userId);
         await send(text, randomUUID(), from, "123456", 7200);
         await send("SPENT 1.999 food Lunch");
         await send("SPENT 50 fake Dinner");
@@ -302,10 +314,16 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         expect(replies).toHaveLength(2);
         expect(replies.join(" ")).not.toContain("Private cafe");
         expect(replies.join(" ")).not.toContain("2500.50");
+        vi.stubEnv("WHATSAPP_ENABLED", "true");
+        expect(whatsappConfigured()).toBe(true);
         await request(jar, "/purchases/" + purchases[0].id, "DELETE", {});
         await send(text, id);
         expect((await request(jar, "/progress")).body.xp.totalMilli).toBe(0);
+        vi.stubEnv("WHATSAPP_ENABLED", "pilot");
+        vi.stubEnv("WHATSAPP_PILOT_USER_ID", otherId);
         await send("STOP");
+        expect(await prisma.consumerWhatsAppLink.findUnique({ where: { userId } })).toBeNull();
+        vi.stubEnv("WHATSAPP_ENABLED", "true");
         await send(valid);
         await send(text);
         expect((await request(jar, "/whatsapp")).body.linked).toBe(false);

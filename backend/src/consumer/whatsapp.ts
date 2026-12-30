@@ -40,6 +40,10 @@ function signingSecret() {
 
 function config() {
   const env = process.env;
+  const pilot = env.WHATSAPP_ENABLED === "pilot";
+  const pilotId = pilot ? env.WHATSAPP_PILOT_USER_ID : undefined;
+  if (pilot && !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(pilotId ?? ""))
+    return null;
   const secret = signingSecret(),
     key = env.WHATSAPP_LINK_KEY || "",
     phoneId = env.META_PHONE_NUMBER_ID || "",
@@ -48,7 +52,7 @@ function config() {
     token = env.META_ACCESS_TOKEN || "",
     graph = env.META_GRAPH_VERSION || "";
   if (
-    env.WHATSAPP_ENABLED !== "true" ||
+    (!pilot && env.WHATSAPP_ENABLED !== "true") ||
     !secret ||
     [key, token].some((v) => v.length < 32 || /\s/.test(v)) ||
     key === token ||
@@ -58,10 +62,14 @@ function config() {
     !/^v\d{2}\.0$/.test(graph)
   )
     return null;
-  return { secret, key, phoneId, accountId, number, token, graph };
+  return { secret, key, phoneId, accountId, number, token, graph, pilotId };
 }
 type Config = NonNullable<ReturnType<typeof config>>;
-export const whatsappConfigured = () => !!config();
+function forAccount(userId?: string) {
+  const cfg = config();
+  return cfg?.pilotId && cfg.pilotId !== userId ? null : cfg;
+}
+export const whatsappConfigured = () => !!forAccount();
 function canonical(phone: string | null) {
   const raw = (phone || "").replace(/^\+/, "");
   return /^0\d{10}$/.test(raw) ? "234" + raw.slice(1) : raw;
@@ -82,7 +90,7 @@ async function disconnect(tx: Prisma.TransactionClient, userId: string) {
 }
 export const whatsappRoutes = Router();
 whatsappRoutes.get("/", async (req, res) => {
-  const cfg = config();
+  const cfg = forAccount(req.userId);
   if (!cfg) return res.json({ enabled: false });
   const link = await prisma.consumerWhatsAppLink.findUnique({
     where: { userId: req.userId },
@@ -100,7 +108,7 @@ whatsappRoutes.get("/", async (req, res) => {
   });
 });
 whatsappRoutes.post("/link", async (req, res) => {
-  const cfg = config();
+  const cfg = forAccount(req.userId);
   if (!cfg) return res.status(503).json({ message: "WhatsApp is unavailable." });
   if (req.body?.accepted !== true || req.body.version !== version)
     return res
@@ -140,7 +148,7 @@ whatsappRoutes.post("/link", async (req, res) => {
   res.json({ code, expiresAt });
 });
 whatsappRoutes.delete("/", async (req, res) => {
-  if (!whatsappConfigured()) return res.status(503).json({ message: "WhatsApp is unavailable." });
+  if (!config()) return res.status(503).json({ message: "WhatsApp is unavailable." });
   await withLockedUser(req.userId, (tx) => disconnect(tx, req.userId));
   res.json({ ok: true });
 });
@@ -204,6 +212,9 @@ async function receive(cfg: Config, m: Incoming) {
     select: { userId: true },
   });
   if (!current) return;
+  // A previous participant can still revoke a link after the pilot changes.
+  if (cfg.pilotId && current.userId !== cfg.pilotId && text.toUpperCase() !== "STOP")
+    return;
   const reply = await withLockedUser(current.userId, async (tx, user) => {
     const row = await tx.consumerWhatsAppLink.findUnique({ where });
     if (!row || row.userId !== user.id || canonical(user.phone) !== m.from)

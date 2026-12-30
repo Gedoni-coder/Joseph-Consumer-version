@@ -1001,7 +1001,9 @@ function Workspace({
                     <Note>
                       Mono sandbox connections are available in Manage. Test
                       bank data stays separate from your spending estimates.
-                      Email/SMS verification and WhatsApp are not available yet.
+                      Email and SMS verification are unavailable. If WhatsApp
+                      expense logging is available for your account, you can
+                      manage it in Track.
                     </Note>
                     <button
                       className="text-button"
