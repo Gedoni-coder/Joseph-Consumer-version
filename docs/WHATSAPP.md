@@ -20,7 +20,9 @@ Apply the additive Prisma migration `20261216000000_whatsapp_link` before enabli
 
 Use a secret manager. Generate the verification and digest keys independently with at least 32 random bytes each, encoded as base64url. Rotating the digest key invalidates existing sender matches. Remove those links and pair again. Keep credentials out of query logs, source, browser environment variables, screenshots and support tickets.
 
-Configure a test business number first. Enable the channel and redeploy. In Meta, register the HTTPS callback at `/api/meta/whatsapp`, enter the matching verification token and subscribe the correct business account to the messages field. The production callback would be `https://josephai.online/api/meta/whatsapp`. Confirm that the host forwards the unmodified request body. Reject invalid signatures even if delivery fails.
+1. Set only `META_VERIFY_TOKEN` and redeploy with `WHATSAPP_ENABLED` unset or false. In Meta, enter `https://josephai.online/api/meta/whatsapp` as the callback URL and the same token in the Verify token field. Choose **Verify and save**. A valid GET returns the numeric challenge as plain text. POST requests still return 404 and Track stays disabled. Remove the verification token and redeploy to disable GET as well.
+2. Configure a test business number and the remaining variables. Use the WhatsApp Business Account ID and phone number ID from WhatsApp API setup. The app ID and business portfolio ID serve different purposes.
+3. Enable the channel and redeploy in the test environment. Subscribe the correct business account to the messages field. Confirm that the host forwards the unmodified request body and invalid signatures are rejected. Complete the acceptance checks before switching to a production number.
 
 ## Acceptance and operations
 

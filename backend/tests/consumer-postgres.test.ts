@@ -90,6 +90,39 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         await prisma.$disconnect();
       }
     });
+    it("verifies the Meta callback independently of message intake", async () => {
+      const endpoint = url.replace("/api/consumer", "/api/meta/whatsapp");
+      const token = randomUUID();
+      const query = endpoint + "?hub.mode=subscribe&hub.challenge=00057&hub.verify_token=";
+      try {
+        vi.stubEnv("WHATSAPP_ENABLED", "false");
+        vi.stubEnv("META_ACCESS_TOKEN", undefined);
+        for (const invalid of [undefined, "short", token + " "]) {
+          vi.stubEnv("META_VERIFY_TOKEN", invalid);
+          expect((await fetch(query + token)).status).toBe(404);
+        }
+        vi.stubEnv("META_VERIFY_TOKEN", token);
+        vi.stubEnv("META_APP_SECRET", token);
+        expect((await fetch(query + token)).status).toBe(404);
+        vi.stubEnv("META_APP_SECRET", undefined);
+        const result = await fetch(query + token);
+        expect(result.status).toBe(200);
+        expect(result.headers.get("cache-control")).toBe("no-store");
+        expect(result.headers.get("content-type")).toContain("text/plain");
+        expect(await result.text()).toBe("00057");
+        for (const invalid of [
+          query + randomUUID(),
+          query + token + "&hub.verify_token=" + token,
+          query.replace("subscribe", "unsubscribe") + token,
+          query.replace("00057", "abc") + token,
+        ]) expect((await fetch(invalid)).status).toBe(403);
+        expect((await fetch(endpoint, { method: "POST" })).status).toBe(404);
+        const { whatsappConfigured } = await import("../src/consumer/whatsapp");
+        expect(whatsappConfigured()).toBe(false);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
     it("only accepts paired, signed WhatsApp entries once and respects revocation", async () => {
       const jar: Jar = {},
         other: Jar = {};

@@ -19,10 +19,20 @@ const lifetime = 30 * 86400000;
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 const equal = (a: string, b: string) =>
   timingSafeEqual(Buffer.from(digest(a)), Buffer.from(digest(b)));
+
+// Meta verifies endpoint ownership before the business number can receive messages.
+function verificationToken() {
+  const { META_VERIFY_TOKEN: value, META_APP_SECRET, META_ACCESS_TOKEN, WHATSAPP_LINK_KEY } = process.env;
+  if (!value || value.length < 32 || /\s/.test(value)) return null;
+  if ([META_APP_SECRET, META_ACCESS_TOKEN, WHATSAPP_LINK_KEY].includes(value))
+    return null;
+  return value;
+}
+
 function config() {
   const env = process.env;
   const secret = env.META_APP_SECRET || "",
-    verify = env.META_VERIFY_TOKEN || "",
+    verify = verificationToken(),
     key = env.WHATSAPP_LINK_KEY || "",
     phoneId = env.META_PHONE_NUMBER_ID || "",
     accountId = env.META_WABA_ID || "",
@@ -31,15 +41,16 @@ function config() {
     graph = env.META_GRAPH_VERSION || "";
   if (
     env.WHATSAPP_ENABLED !== "true" ||
-    [secret, verify, key, token].some((v) => v.length < 32 || /\s/.test(v)) ||
-    new Set([secret, verify, key, token]).size !== 4 ||
+    !verify ||
+    [secret, key, token].some((v) => v.length < 32 || /\s/.test(v)) ||
+    new Set([secret, key, token]).size !== 3 ||
     !/^\d{5,24}$/.test(phoneId) ||
     !/^\d{5,24}$/.test(accountId) ||
     !/^[1-9]\d{7,14}$/.test(number) ||
     !/^v\d{2}\.0$/.test(graph)
   )
     return null;
-  return { secret, verify, key, phoneId, accountId, number, token, graph };
+  return { secret, key, phoneId, accountId, number, token, graph };
 }
 type Config = NonNullable<ReturnType<typeof config>>;
 export const whatsappConfigured = () => !!config();
@@ -272,14 +283,14 @@ whatsappWebhook.use((_req, res, next) => {
   next();
 });
 whatsappWebhook.get("/", (req, res) => {
-  const cfg = config();
-  if (!cfg) return res.sendStatus(404);
+  const verify = verificationToken();
+  if (!verify) return res.sendStatus(404);
   const challenge = req.query["hub.challenge"],
     token = req.query["hub.verify_token"];
   if (
     req.query["hub.mode"] !== "subscribe" ||
     typeof token !== "string" ||
-    !equal(token, cfg.verify) ||
+    !equal(token, verify) ||
     typeof challenge !== "string" ||
     !/^\d{1,100}$/.test(challenge)
   )
