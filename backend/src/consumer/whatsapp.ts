@@ -29,10 +29,18 @@ function verificationToken() {
   return value;
 }
 
+function signingSecret() {
+  const secret = process.env.META_APP_SECRET;
+  if (!secret || secret.length < 32 || /\s/.test(secret) || !verificationToken())
+    return null;
+  if ([process.env.META_ACCESS_TOKEN, process.env.WHATSAPP_LINK_KEY].includes(secret))
+    return null;
+  return secret;
+}
+
 function config() {
   const env = process.env;
-  const secret = env.META_APP_SECRET || "",
-    verify = verificationToken(),
+  const secret = signingSecret(),
     key = env.WHATSAPP_LINK_KEY || "",
     phoneId = env.META_PHONE_NUMBER_ID || "",
     accountId = env.META_WABA_ID || "",
@@ -41,9 +49,9 @@ function config() {
     graph = env.META_GRAPH_VERSION || "";
   if (
     env.WHATSAPP_ENABLED !== "true" ||
-    !verify ||
-    [secret, key, token].some((v) => v.length < 32 || /\s/.test(v)) ||
-    new Set([secret, key, token]).size !== 3 ||
+    !secret ||
+    [key, token].some((v) => v.length < 32 || /\s/.test(v)) ||
+    key === token ||
     !/^\d{5,24}$/.test(phoneId) ||
     !/^\d{5,24}$/.test(accountId) ||
     !/^[1-9]\d{7,14}$/.test(number) ||
@@ -302,10 +310,13 @@ whatsappWebhook.post(
   express.raw({ type: "application/json", limit: "128kb", inflate: false }),
   async (req, res) => {
     const cfg = config();
-    if (!cfg) return res.sendStatus(404);
+    const secret = process.env.WHATSAPP_ENABLED === "webhook-test"
+      ? signingSecret()
+      : cfg?.secret;
+    if (!secret) return res.sendStatus(404);
     if (!Buffer.isBuffer(req.body)) return res.sendStatus(415);
     const signature = req.get("x-hub-signature-256") || "";
-    const expected = createHmac("sha256", cfg.secret).update(req.body).digest();
+    const expected = createHmac("sha256", secret).update(req.body).digest();
     if (
       !/^sha256=[\da-f]{64}$/.test(signature) ||
       !timingSafeEqual(Buffer.from(signature.slice(7), "hex"), expected)
@@ -322,6 +333,8 @@ whatsappWebhook.post(
       !Array.isArray(payload.entry)
     )
       return res.sendStatus(400);
+    // Dashboard tests check delivery only. Never pair, record or reply to a sample.
+    if (!cfg) return res.sendStatus(200);
     for (const entry of payload.entry) {
       if (entry?.id !== cfg.accountId || !Array.isArray(entry.changes))
         continue;

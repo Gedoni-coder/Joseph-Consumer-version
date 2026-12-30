@@ -118,6 +118,25 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         ]) expect((await fetch(invalid)).status).toBe(403);
         expect((await fetch(endpoint, { method: "POST" })).status).toBe(404);
         const { whatsappConfigured } = await import("../src/consumer/whatsapp");
+        vi.stubEnv("WHATSAPP_ENABLED", "webhook-test");
+        const body = JSON.stringify({ object: "whatsapp_business_account", entry: [] });
+        const secret = randomUUID();
+        const post = (value: string, key = secret) => fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Hub-Signature-256": "sha256=" + createHmac("sha256", key).update(value).digest("hex"),
+          },
+          body: value,
+        });
+        expect((await post(body)).status).toBe(404);
+        vi.stubEnv("META_APP_SECRET", token);
+        expect((await post(body, token)).status).toBe(404);
+        vi.stubEnv("META_APP_SECRET", secret);
+        expect((await post(body, token)).status).toBe(403);
+        expect((await post("{")).status).toBe(400);
+        expect((await post("{}")).status).toBe(400);
+        expect((await post(body)).status).toBe(200);
         expect(whatsappConfigured()).toBe(false);
       } finally {
         vi.unstubAllEnvs();
@@ -257,6 +276,12 @@ describe.runIf(process.env.JOSEPH_LOCAL_TEST === "true")(
         expect((await request(other, "/whatsapp")).body.linked).toBe(false);
         const text = "SPENT 2500.50 food Private cafe",
           id = randomUUID();
+        vi.stubEnv("WHATSAPP_ENABLED", "webhook-test");
+        const replyCount = replies.length;
+        expect((await send(text)).status).toBe(200);
+        expect((await send("STOP")).status).toBe(200);
+        expect(replies).toHaveLength(replyCount);
+        vi.stubEnv("WHATSAPP_ENABLED", "true");
         await send(text, randomUUID(), from, "123456", 7200);
         await send("SPENT 1.999 food Lunch");
         await send("SPENT 50 fake Dinner");
